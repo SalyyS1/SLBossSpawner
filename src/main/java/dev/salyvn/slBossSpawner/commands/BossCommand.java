@@ -2,6 +2,8 @@ package dev.salyvn.slBossSpawner.commands;
 
 import dev.salyvn.slBossSpawner.SLBossSpawner;
 import dev.salyvn.slBossSpawner.boss.BossInstance;
+import dev.salyvn.slBossSpawner.boss.BossConfig;
+import dev.salyvn.slBossSpawner.config.ConfigValidator;
 import dev.salyvn.slBossSpawner.config.MessageManager;
 import dev.salyvn.slBossSpawner.utils.TimeUtils;
 import org.bukkit.Bukkit;
@@ -42,8 +44,22 @@ public class BossCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(messageManager.getMessage("no-permission"));
                     return true;
                 }
-                plugin.reload();
-                sender.sendMessage(messageManager.getMessage("reload-success"));
+                sender.sendMessage(messageManager.getMessage(
+                        plugin.reload() ? "reload-success" : "reload-failed"));
+            }
+            case "state" -> {
+                if (!sender.hasPermission("slboss.state")) {
+                    sender.sendMessage(messageManager.getMessage("no-permission"));
+                    return true;
+                }
+                if (args.length != 3 || !"forget".equalsIgnoreCase(args[1])) {
+                    sender.sendMessage(messageManager.getMessage("state-forget-usage"));
+                    return true;
+                }
+                boolean forgotten = plugin.getBossScheduler().forgetSavedBossState(args[2]);
+                sender.sendMessage(messageManager.getMessage(
+                        forgotten ? "state-forget-success" : "state-forget-failed",
+                        Map.of("boss_id", args[2])));
             }
             case "spawn" -> {
                 if (!sender.hasPermission("slboss.spawn")) {
@@ -52,14 +68,17 @@ public class BossCommand implements CommandExecutor, TabCompleter {
                 }
 
                 if (args.length < 2) {
-                    plugin.getBossScheduler().forceSpawnAll();
-                    sender.sendMessage(messageManager.getMessage("boss-spawned-all"));
+                    int total = plugin.getBossScheduler().getAllBossInstances().size();
+                    int accepted = plugin.getBossScheduler().forceSpawnAll();
+                    sender.sendMessage(messageManager.getMessage("boss-spawn-summary", Map.of(
+                            "accepted", Integer.toString(accepted),
+                            "total", Integer.toString(total),
+                            "skipped", Integer.toString(total - accepted))));
                 } else {
                     String bossId = args[1];
-                    plugin.getBossScheduler().forceSpawn(bossId);
+                    boolean spawned = plugin.getBossScheduler().forceSpawn(bossId);
 
-                    // M8 FIX: only send success message if boss actually spawned
-                    if (plugin.getBossScheduler().hasBoss(bossId)) {
+                    if (spawned) {
                         Map<String, String> placeholders = new HashMap<>();
                         placeholders.put("boss_id", bossId);
                         sender.sendMessage(messageManager.getMessage("boss-spawned-single", placeholders));
@@ -77,15 +96,21 @@ public class BossCommand implements CommandExecutor, TabCompleter {
                 }
 
                 if (args.length < 2) {
-                    plugin.getBossScheduler().despawnAll();
-                    sender.sendMessage(messageManager.getMessage("boss-despawned-all"));
+                    int total = plugin.getBossScheduler().getAllBossInstances().size();
+                    int processed = plugin.getBossScheduler().despawnAll();
+                    sender.sendMessage(messageManager.getMessage("boss-despawn-summary", Map.of(
+                            "processed", Integer.toString(processed),
+                            "total", Integer.toString(total),
+                            "skipped", Integer.toString(total - processed))));
                 } else {
                     String bossId = args[1];
-                    plugin.getBossScheduler().despawn(bossId);
+                    boolean despawned = plugin.getBossScheduler().despawn(bossId);
 
                     Map<String, String> placeholders = new HashMap<>();
                     placeholders.put("boss_id", bossId);
-                    sender.sendMessage(messageManager.getMessage("boss-despawned-single", placeholders));
+                    sender.sendMessage(messageManager.getMessage(
+                            despawned ? "boss-despawned-single" : "boss-despawn-failed",
+                            placeholders));
                 }
             }
             case "list" -> {
@@ -94,6 +119,13 @@ public class BossCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
                 sendList(sender);
+            }
+            case "validate" -> {
+                if (!sender.hasPermission("slboss.validate")) {
+                    sender.sendMessage(messageManager.getMessage("no-permission"));
+                    return true;
+                }
+                sendValidation(sender, args);
             }
             case "info" -> {
                 if (!sender.hasPermission("slboss.info")) {
@@ -123,12 +155,14 @@ public class BossCommand implements CommandExecutor, TabCompleter {
     }
 
     private void sendHelp(CommandSender sender) {
-        String version = plugin.getDescription().getVersion();
+        String version = plugin.getPluginMeta().getVersion();
         sender.sendMessage(messageManager.getMessage("help-header", Map.of("version", version)));
         sender.sendMessage(messageManager.getMessage("help-usage"));
         sender.sendMessage("");
         if (sender.hasPermission("slboss.reload"))
             sender.sendMessage(messageManager.getMessage("help-reload"));
+        if (sender.hasPermission("slboss.state"))
+            sender.sendMessage(messageManager.getMessage("help-state-forget"));
         if (sender.hasPermission("slboss.spawn"))
             sender.sendMessage(messageManager.getMessage("help-spawn"));
         if (sender.hasPermission("slboss.despawn"))
@@ -137,6 +171,8 @@ public class BossCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(messageManager.getMessage("help-info"));
             sender.sendMessage(messageManager.getMessage("help-list"));
         }
+        if (sender.hasPermission("slboss.validate"))
+            sender.sendMessage(messageManager.getMessage("help-validate"));
         if (sender.hasPermission("slboss.stats"))
             sender.sendMessage(messageManager.getMessage("help-stats"));
         if (sender.hasPermission("slboss.top"))
@@ -168,6 +204,50 @@ public class BossCommand implements CommandExecutor, TabCompleter {
         }
 
         sender.sendMessage(messageManager.getMessage("list-footer"));
+    }
+
+    private void sendValidation(CommandSender sender, String[] args) {
+        if (args.length > 2) {
+            sender.sendMessage(messageManager.getMessage("validate-usage"));
+            return;
+        }
+
+        Map<String, BossConfig> configs = plugin.getScheduleManager().getAllBossConfigs();
+        if (args.length == 2) {
+            BossConfig config = configs.get(args[1]);
+            if (config == null) {
+                sender.sendMessage(messageManager.getMessage("validate-boss-not-found",
+                        Map.of("boss_id", args[1])));
+                return;
+            }
+            configs = Map.of(args[1], config);
+        }
+
+        sender.sendMessage(messageManager.getMessage("validate-header"));
+        if (configs.isEmpty()) {
+            sender.sendMessage(messageManager.getMessage("validate-warning",
+                    Map.of("boss_id", "*", "issue", "no boss configurations are loaded")));
+        } else {
+            configs.entrySet().stream()
+                    .sorted(Map.Entry.comparingByKey(String.CASE_INSENSITIVE_ORDER))
+                    .forEach(entry -> sendValidationResult(sender, entry.getKey(), entry.getValue()));
+        }
+        sender.sendMessage(messageManager.getMessage("validate-footer"));
+    }
+
+    private void sendValidationResult(CommandSender sender, String bossId, BossConfig config) {
+        List<ConfigValidator.Issue> issues = ConfigValidator.validate(config);
+        if (issues.isEmpty()) {
+            sender.sendMessage(messageManager.getMessage("validate-ok", Map.of("boss_id", bossId)));
+            return;
+        }
+        for (ConfigValidator.Issue issue : issues) {
+            String key = issue.severity() == ConfigValidator.Severity.ERROR
+                    ? "validate-error" : "validate-warning";
+            sender.sendMessage(messageManager.getMessage(key, Map.of(
+                    "boss_id", bossId,
+                    "issue", issue.message())));
+        }
     }
 
     private void sendInfo(CommandSender sender) {
@@ -215,9 +295,11 @@ public class BossCommand implements CommandExecutor, TabCompleter {
             List<String> completions = new ArrayList<>();
             String input = args[0].toLowerCase();
 
-            List<String> subcommands = Arrays.asList("help", "reload", "spawn", "despawn", "info", "list", "stats", "top");
+            List<String> subcommands = Arrays.asList("help", "reload", "state", "spawn", "despawn", "info", "list", "validate", "stats", "top");
             for (String sub : subcommands) {
-                if (sub.startsWith(input)) {
+                boolean visible = !sub.equals("state") || sender.hasPermission("slboss.state");
+                visible = visible && (!sub.equals("validate") || sender.hasPermission("slboss.validate"));
+                if (sub.startsWith(input) && visible) {
                     completions.add(sub);
                 }
             }
@@ -225,11 +307,32 @@ public class BossCommand implements CommandExecutor, TabCompleter {
             return completions;
         }
 
+        if (args[0].equalsIgnoreCase("state") && sender.hasPermission("slboss.state")) {
+            if (args.length == 2) {
+                return "forget".startsWith(args[1].toLowerCase())
+                        ? List.of("forget") : List.of();
+            }
+            if (args.length == 3 && "forget".equalsIgnoreCase(args[1])) {
+                return plugin.getBossScheduler().getAllBossInstances().keySet().stream()
+                        .filter(id -> id.toLowerCase().startsWith(args[2].toLowerCase()))
+                        .collect(Collectors.toList());
+            }
+        }
+
         if (args.length == 2 && (args[0].equalsIgnoreCase("spawn") || args[0].equalsIgnoreCase("despawn"))) {
             String input = args[1].toLowerCase();
             return plugin.getBossScheduler().getAllBossInstances().keySet().stream()
                 .filter(id -> id.toLowerCase().startsWith(input))
                 .collect(Collectors.toList());
+        }
+
+        if (args.length == 2 && args[0].equalsIgnoreCase("validate")
+                && sender.hasPermission("slboss.validate")) {
+            String input = args[1].toLowerCase();
+            return plugin.getScheduleManager().getAllBossConfigs().keySet().stream()
+                    .filter(id -> id.toLowerCase().startsWith(input))
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .collect(Collectors.toList());
         }
 
         if (args[0].equalsIgnoreCase("top") && args.length >= 2) {
