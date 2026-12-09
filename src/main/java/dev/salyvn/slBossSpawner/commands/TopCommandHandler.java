@@ -16,7 +16,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Handles /slboss top <metric> [period] [boss] — shows a YAML-backed leaderboard.
+ * Handles /slboss top <metric> [period] [boss] - shows a YAML-backed leaderboard.
  */
 public class TopCommandHandler {
     private final SLBossSpawner plugin;

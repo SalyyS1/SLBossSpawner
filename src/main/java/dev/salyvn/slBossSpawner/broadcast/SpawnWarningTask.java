@@ -55,7 +55,7 @@ public class SpawnWarningTask {
             long triggerAtSeconds = (long) minutes * 60;
             long delayTicks = (totalSeconds - triggerAtSeconds) * 20L;
             if (delayTicks < 0) {
-                // interval already passed — fire immediately
+                // Interval already passed; fire immediately.
                 broadcastManager.broadcastSpawnWarning(config, minutes);
                 continue;
             }
@@ -66,7 +66,7 @@ public class SpawnWarningTask {
             scheduledTasks.add(task);
         }
 
-        // BossBar in last 60 seconds — one task to show it, then a per-second updater
+        // BossBar in last 60 seconds: one task to show it, then a per-second updater.
         if (config.isSpawnWarningBossbar() && totalSeconds > 0) {
             long bossBarStartDelay = Math.max(0L, (totalSeconds - 60L)) * 20L;
 

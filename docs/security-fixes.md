@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document details the security improvements implemented in FluffyBossSpawner v2.0.1 to prevent command injection and ensure safe handling of user-controlled data.
+This document details the security improvements implemented in SLBossSpawner v2.0.1 to prevent command injection and ensure safe handling of user-controlled data.
 
 ## Command Injection Prevention
 

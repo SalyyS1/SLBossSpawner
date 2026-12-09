@@ -103,7 +103,7 @@ public class RewardManager {
     }
 
     /**
-     * H8: Generic category distributor — replaces three nearly-identical methods.
+     * Generic category distributor shared by damage, tank, and support rankings.
      */
     @SuppressWarnings("unchecked")
     private <E> void distributeCategory(
@@ -184,7 +184,7 @@ public class RewardManager {
             executeDropTable(player, playerUuid, safeName, dropTable, dropTableRuns);
         }
 
-        // Items — H9 FIX: delegate to ItemFactory
+        // Items: delegate to ItemFactory
         for (ItemRewardConfig itemConfig : tier.items()) {
             int amount = (int) Math.max(1, itemConfig.amount() * effectiveMult);
             ItemStack stack = createItem(itemConfig, amount);

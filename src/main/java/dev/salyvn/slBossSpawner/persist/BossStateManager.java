@@ -42,7 +42,7 @@ public class BossStateManager {
     }
 
     /**
-     * Save all currently alive bosses — always called synchronously (shutdown /
+     * Save all currently alive bosses; always called synchronously on shutdown or
      * reload).
      */
     public void saveAll() {

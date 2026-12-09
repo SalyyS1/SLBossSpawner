@@ -58,6 +58,10 @@ public class DamageTracker extends AbstractBossTracker<DamageResult.PlayerDamage
         nameCache.computeIfAbsent(victimUuid, k -> new HashMap<>())
                 .put(playerUuid, player.getName());
         lastHitMap.put(victimUuid, playerUuid);
+
+        if (plugin.getCombatHudManager() != null) {
+            plugin.getCombatHudManager().onBossDamaged(victimUuid, player);
+        }
     }
 
     /**
@@ -93,5 +97,11 @@ public class DamageTracker extends AbstractBossTracker<DamageResult.PlayerDamage
 
     public UUID getLastHit(UUID bossEntityUuid) {
         return lastHitMap.get(bossEntityUuid);
+    }
+
+    public int getParticipantCount(UUID bossEntityUuid) {
+        if (bossEntityUuid == null) return 0;
+        Map<UUID, Double> damages = dataMap.get(bossEntityUuid);
+        return damages == null ? 0 : damages.size();
     }
 }

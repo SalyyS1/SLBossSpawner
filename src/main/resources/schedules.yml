@@ -3,6 +3,7 @@
 
 # Example 1: Single boss (old method - still works)
 boss:
+  enabled: true
   mythicmob: SkeletonKing
   # Friendly name shown in spawn/death/bossbar broadcasts. Supports color codes
   # (& and &#RRGGBB). If omitted, the MythicMob id is shown instead.
@@ -42,6 +43,7 @@ boss:
 
 # Example 2: Random boss from list (equal chance)
 boss2:
+  enabled: true
   mythicmob: SkeletonKing, DragonLord, ZombieKing
   random: true
   expire: 3600

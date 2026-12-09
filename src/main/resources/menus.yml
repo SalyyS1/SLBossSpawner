@@ -1,0 +1,250 @@
+# SLBossSpawner Menu Configuration
+# Supports legacy color codes (&a, &l) and hex colors (&#RRGGBB).
+# Reload with /slboss reload.
+
+boss-list:
+  title: "&#FF6B6B&lSLBossSpawner &#8B8B8B- Boss Schedule"
+  rows: 6
+  boss-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34]
+  filler:
+    enabled: true
+    material: GRAY_STAINED_GLASS_PANE
+    name: " "
+  boss-card:
+    active-material: NETHER_STAR
+    scheduled-material: CLOCK
+    disabled-material: BARRIER
+    name: "&#FFD93D&l{display_name} &#8B8B8B({boss_id})"
+    status-active: "&#6BCB77&lACTIVE"
+    status-scheduled: "&#FFD93D&lSCHEDULED"
+    status-disabled: "&#FF6B6B&lDISABLED"
+    active-lore:
+      - "&#8B8B8BStatus: {status}"
+      - "&#8B8B8BActive Mob: &#FFFFFF{current_boss}"
+      - "&#8B8B8BHealth: &#6BCB77{hp}&#8B8B8B/&#FFFFFF{max_hp}"
+      - "&#8B8B8BLocation: &#FFFFFF{world} ({x}, {y}, {z})"
+      - "&#8B8B8BParticipants: &#4D96FF{participants}"
+      - "&#8B8B8BExpires In: &#FF6B6B{expire_time}"
+      - ""
+      - "&#FFD93DRewards: &#FFFFFF{reward_summary}"
+    scheduled-lore:
+      - "&#8B8B8BStatus: {status}"
+      - "&#8B8B8BMob Pool: &#FFFFFF{mob_pool}"
+      - "&#8B8B8BNext Spawn: &#4D96FF{next_formatted} &#8B8B8B({next_time})"
+      - "&#8B8B8BLocation: &#FFFFFF{world} ({x}, {y}, {z})"
+      - ""
+      - "&#FFD93DRewards: &#FFFFFF{reward_summary}"
+    disabled-lore:
+      - "&#8B8B8BStatus: {status}"
+      - "&#8B8B8BMob Pool: &#FFFFFF{mob_pool}"
+      - "&#8B8B8BLocation: &#FFFFFF{world} ({x}, {y}, {z})"
+      - ""
+      - "&#FFD93DRewards: &#FFFFFF{reward_summary}"
+      - "&#8B8B8BSchedule is currently paused by an administrator."
+  buttons:
+    personal-stats:
+      slot: 45
+      material: PLAYER_HEAD
+      name: "&#FFD93D&lYour Boss Statistics"
+      lore:
+        - "&#8B8B8BTotal Damage: &#FF6B6B{damage}"
+        - "&#8B8B8BTotal Kills: &#FFFFFF{kills}"
+        - "&#8B8B8BParticipations: &#FFFFFF{participations}"
+        - "&#8B8B8BDamage Taken: &#4D96FF{tank}"
+        - "&#8B8B8BSupport Score: &#6BCB77{support}"
+        - "&#8B8B8BBest Damage: &#FFD93D{best_damage}"
+        - "&#8B8B8BTop 1 Finishes: &#FFD93D{top1}"
+    prev-page:
+      slot: 46
+      material: ARROW
+      name: "&#FFD93DPrevious Page"
+      lore:
+        - "&#8B8B8BPage {page}/{max_page}"
+    next-page:
+      slot: 47
+      material: ARROW
+      name: "&#FFD93DNext Page"
+      lore:
+        - "&#8B8B8BPage {page}/{max_page}"
+    leaderboard-damage:
+      slot: 48
+      material: DIAMOND_SWORD
+      name: "&#FF6B6B&lTop DPS Leaderboard"
+      lore:
+        - "&#8B8B8BView the top boss damage dealers."
+        - "&#FFD93DClick to open"
+    leaderboard-tank:
+      slot: 49
+      material: SHIELD
+      name: "&#4D96FF&lTop Tank Leaderboard"
+      lore:
+        - "&#8B8B8BView the top boss damage takers."
+        - "&#FFD93DClick to open"
+    leaderboard-support:
+      slot: 50
+      material: GOLDEN_APPLE
+      name: "&#6BCB77&lTop Support Leaderboard"
+      lore:
+        - "&#8B8B8BView the top boss supporters."
+        - "&#FFD93DClick to open"
+    refresh:
+      slot: 52
+      material: SUNFLOWER
+      name: "&#6BCB77&lRefresh"
+      lore:
+        - "&#8B8B8BUpdate live boss status and timers."
+    close:
+      slot: 53
+      material: BARRIER
+      name: "&#FF6B6B&lClose"
+      lore:
+        - "&#8B8B8BClose this menu."
+
+leaderboard:
+  title: "&#FF6B6B&lTop {metric_label} &#8B8B8B({period_label})"
+  rows: 6
+  entry-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34]
+  filler:
+    enabled: true
+    material: GRAY_STAINED_GLASS_PANE
+    name: " "
+  metric-labels:
+    damage: "DPS"
+    tank: "Tank"
+    support: "Support"
+  period-labels:
+    ALL_TIME: "All-Time"
+    DAILY: "Daily"
+    WEEKLY: "Weekly"
+    MONTHLY: "Monthly"
+    SEASONAL: "Seasonal"
+  entry-item:
+    material: PLAYER_HEAD
+    name: "&#FFD93D#{rank} &#FFFFFF{player_name}"
+    lore:
+      - "&#8B8B8BCategory: &#FFFFFF{metric_label}"
+      - "&#8B8B8BPeriod: &#4D96FF{period_label}"
+      - "&#8B8B8BScore: &#6BCB77{value}"
+  empty-item:
+    slot: 22
+    material: PAPER
+    name: "&#FFD93DNo Leaderboard Data"
+    lore:
+      - "&#8B8B8BNo player entries recorded for this period yet."
+  buttons:
+    back:
+      slot: 45
+      material: ARROW
+      name: "&#FFD93D&lBack to Boss Schedule"
+      lore:
+        - "&#8B8B8BReturn to the boss overview menu."
+    tab-damage:
+      slot: 47
+      material: DIAMOND_SWORD
+      name: "&#FF6B6B&lTop DPS"
+      lore:
+        - "&#8B8B8BSwitch to damage dealt rankings."
+    tab-tank:
+      slot: 48
+      material: SHIELD
+      name: "&#4D96FF&lTop Tank"
+      lore:
+        - "&#8B8B8BSwitch to damage taken rankings."
+    tab-support:
+      slot: 49
+      material: GOLDEN_APPLE
+      name: "&#6BCB77&lTop Support"
+      lore:
+        - "&#8B8B8BSwitch to support score rankings."
+    cycle-period:
+      slot: 50
+      material: CLOCK
+      name: "&#FFD93D&lPeriod: &#FFFFFF{period_label}"
+      lore:
+        - "&#8B8B8BClick to cycle timeframe:"
+        - "&#8B8B8BAll-Time / Daily / Weekly / Monthly / Seasonal"
+    refresh:
+      slot: 52
+      material: SUNFLOWER
+      name: "&#6BCB77&lRefresh"
+      lore:
+        - "&#8B8B8BReload leaderboard rankings."
+    close:
+      slot: 53
+      material: BARRIER
+      name: "&#FF6B6B&lClose"
+      lore:
+        - "&#8B8B8BClose this menu."
+
+admin-panel:
+  title: "&#FF6B6B&lSLBossSpawner &#8B8B8B- Admin Panel"
+  rows: 6
+  boss-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34]
+  filler:
+    enabled: true
+    material: BLACK_STAINED_GLASS_PANE
+    name: " "
+  boss-card:
+    active-material: EMERALD_BLOCK
+    scheduled-material: GOLD_BLOCK
+    disabled-material: REDSTONE_BLOCK
+    name: "&#FFD93D&l{boss_id} &#8B8B8B- {status}"
+    status-active: "&#6BCB77&lACTIVE"
+    status-scheduled: "&#FFD93D&lSCHEDULED"
+    status-disabled: "&#FF6B6B&lDISABLED"
+    lore:
+      - "&#8B8B8BDisplay Name: &#FFFFFF{display_name}"
+      - "&#8B8B8BMob: &#FFFFFF{current_boss}"
+      - "&#8B8B8BSchedule Enabled: {schedule_enabled}"
+      - "&#8B8B8BLocation: &#FFFFFF{world} ({x}, {y}, {z})"
+      - "&#8B8B8BHealth: &#6BCB77{hp}&#8B8B8B/&#FFFFFF{max_hp}"
+      - "&#8B8B8BNext Spawn: &#4D96FF{next_formatted} &#8B8B8B({next_time})"
+      - ""
+      - "&#6BCB77Left-Click: &#FFFFFFForce-Spawn (or Teleport if Active)"
+      - "&#FF6B6BRight-Click: &#FFFFFFDespawn Active Boss"
+      - "&#FFD93DShift + Left-Click: &#FFFFFFToggle Schedule ON/OFF"
+  buttons:
+    player-view:
+      slot: 45
+      material: BOOK
+      name: "&#4D96FF&lPlayer Schedule View"
+      lore:
+        - "&#8B8B8BPreview the player boss schedule GUI."
+    prev-page:
+      slot: 46
+      material: ARROW
+      name: "&#FFD93DPrevious Page"
+      lore:
+        - "&#8B8B8BPage {page}/{max_page}"
+    next-page:
+      slot: 47
+      material: ARROW
+      name: "&#FFD93DNext Page"
+      lore:
+        - "&#8B8B8BPage {page}/{max_page}"
+    reload-configs:
+      slot: 48
+      material: REPEATER
+      name: "&#6BCB77&lReload Configs"
+      lore:
+        - "&#8B8B8BReload config.yml, schedules.yml, reward.yml,"
+        - "&#8B8B8Bmenus.yml, and message files."
+    validate-configs:
+      slot: 50
+      material: COMPASS
+      name: "&#FFD93D&lValidate Configs"
+      lore:
+        - "&#8B8B8BRun configuration checks and print"
+        - "&#8B8B8Bresults to chat."
+    refresh:
+      slot: 52
+      material: SUNFLOWER
+      name: "&#6BCB77&lRefresh"
+      lore:
+        - "&#8B8B8BRefresh live boss states."
+    close:
+      slot: 53
+      material: BARRIER
+      name: "&#FF6B6B&lClose"
+      lore:
+        - "&#8B8B8BClose admin panel."

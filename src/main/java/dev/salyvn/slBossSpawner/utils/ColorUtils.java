@@ -1,6 +1,7 @@
 package dev.salyvn.slBossSpawner.utils;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import java.util.regex.Matcher;
@@ -27,5 +28,9 @@ public class ColorUtils {
 
     public static Component toComponent(String message) {
         return LegacyComponentSerializer.legacySection().deserialize(colorize(message));
+    }
+
+    public static Component toItemComponent(String message) {
+        return toComponent(message).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 }

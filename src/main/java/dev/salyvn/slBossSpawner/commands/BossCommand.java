@@ -11,6 +11,7 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,12 +34,47 @@ public class BossCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (args.length == 0) {
+            if (sender instanceof Player player
+                    && plugin.getConfigManager().isOpenGuiOnBaseCommand()
+                    && player.hasPermission("slboss.gui")) {
+                plugin.getGuiManager().openBossList(player, 0);
+                return true;
+            }
             sendHelp(sender);
             return true;
         }
 
         switch (args[0].toLowerCase()) {
             case "help" -> sendHelp(sender);
+            case "gui", "menu" -> {
+                if (!sender.hasPermission("slboss.gui")) {
+                    sender.sendMessage(messageManager.getMessage("no-permission"));
+                    return true;
+                }
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage(messageManager.getMessage("player-only"));
+                    return true;
+                }
+                plugin.getGuiManager().openBossList(player, 0);
+            }
+            case "admin" -> {
+                if (!sender.hasPermission("slboss.admin")) {
+                    sender.sendMessage(messageManager.getMessage("no-permission"));
+                    return true;
+                }
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage(messageManager.getMessage("player-only"));
+                    return true;
+                }
+                plugin.getGuiManager().openAdminPanel(player, 0);
+            }
+            case "version" -> {
+                if (!sender.hasPermission("slboss.version")) {
+                    sender.sendMessage(messageManager.getMessage("no-permission"));
+                    return true;
+                }
+                plugin.getUpdateChecker().sendVersionInfo(sender);
+            }
             case "reload" -> {
                 if (!sender.hasPermission("slboss.reload")) {
                     sender.sendMessage(messageManager.getMessage("no-permission"));
@@ -159,6 +195,12 @@ public class BossCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(messageManager.getMessage("help-header", Map.of("version", version)));
         sender.sendMessage(messageManager.getMessage("help-usage"));
         sender.sendMessage("");
+        if (sender.hasPermission("slboss.gui"))
+            sender.sendMessage(messageManager.getMessage("help-gui"));
+        if (sender.hasPermission("slboss.admin"))
+            sender.sendMessage(messageManager.getMessage("help-admin"));
+        if (sender.hasPermission("slboss.version"))
+            sender.sendMessage(messageManager.getMessage("help-version"));
         if (sender.hasPermission("slboss.reload"))
             sender.sendMessage(messageManager.getMessage("help-reload"));
         if (sender.hasPermission("slboss.state"))
@@ -295,10 +337,24 @@ public class BossCommand implements CommandExecutor, TabCompleter {
             List<String> completions = new ArrayList<>();
             String input = args[0].toLowerCase();
 
-            List<String> subcommands = Arrays.asList("help", "reload", "state", "spawn", "despawn", "info", "list", "validate", "stats", "top");
+            List<String> subcommands = Arrays.asList(
+                    "gui", "menu", "admin", "version", "help", "reload",
+                    "state", "spawn", "despawn", "info", "list", "validate", "stats", "top");
             for (String sub : subcommands) {
-                boolean visible = !sub.equals("state") || sender.hasPermission("slboss.state");
-                visible = visible && (!sub.equals("validate") || sender.hasPermission("slboss.validate"));
+                boolean visible = switch (sub) {
+                    case "gui", "menu" -> sender.hasPermission("slboss.gui");
+                    case "admin" -> sender.hasPermission("slboss.admin");
+                    case "version" -> sender.hasPermission("slboss.version");
+                    case "reload" -> sender.hasPermission("slboss.reload");
+                    case "state" -> sender.hasPermission("slboss.state");
+                    case "spawn" -> sender.hasPermission("slboss.spawn");
+                    case "despawn" -> sender.hasPermission("slboss.despawn");
+                    case "info", "list" -> sender.hasPermission("slboss.info");
+                    case "validate" -> sender.hasPermission("slboss.validate");
+                    case "stats" -> sender.hasPermission("slboss.stats");
+                    case "top" -> sender.hasPermission("slboss.top");
+                    default -> true;
+                };
                 if (sub.startsWith(input) && visible) {
                     completions.add(sub);
                 }

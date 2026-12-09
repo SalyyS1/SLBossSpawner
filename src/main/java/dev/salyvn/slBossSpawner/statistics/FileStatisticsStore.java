@@ -260,6 +260,19 @@ public final class FileStatisticsStore implements StatisticsStore {
     }
 
     @Override
+    public void shutdownAsync() {
+        stopping = true;
+        if (pendingFlush != null) {
+            pendingFlush.cancel();
+            pendingFlush = null;
+        }
+
+        List<Map<String, Object>> finalSnapshot = snapshot();
+        ioExecutor.submit(() -> writeSnapshot(finalSnapshot));
+        ioExecutor.shutdown();
+    }
+
+    @Override
     public void shutdown() {
         stopping = true;
         if (pendingFlush != null) {

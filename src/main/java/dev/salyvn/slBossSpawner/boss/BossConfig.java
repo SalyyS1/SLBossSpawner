@@ -20,6 +20,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class BossConfig {
 
     private final String id;
+    private final boolean enabled;
     private final String mythicMobId;
     private final String displayName;
     private final List<MobEntry> mythicMobEntries;
@@ -71,6 +72,7 @@ public class BossConfig {
 
     private BossConfig(Builder b) {
         this.id = b.id;
+        this.enabled = b.enabled;
         this.mythicMobId = b.mythicMobId;
         this.displayName = b.displayName;
         this.mythicMobEntries = List.copyOf(b.mythicMobEntries);
@@ -114,8 +116,8 @@ public class BossConfig {
     }
 
     /**
-     * H5: Resolve the spawn location at call time (lazy).
-     * Returns null if the world is not loaded yet — callers must handle this.
+     * Resolve the spawn location at call time (lazy).
+     * Returns null if the world is not loaded yet; callers must handle this.
      */
     public Location resolveLocation() {
         World world = Bukkit.getWorld(spawnWorldName);
@@ -128,6 +130,52 @@ public class BossConfig {
 
     public String getId() {
         return id;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public BossConfig withEnabled(boolean newEnabled) {
+        return new Builder(id, mythicMobId)
+                .enabled(newEnabled)
+                .mythicMobEntries(mythicMobEntries)
+                .displayName(displayName)
+                .randomSpawn(randomSpawn)
+                .expireSeconds(expireSeconds)
+                .clearOnExpire(clearOnExpire)
+                .scheduleTimes(scheduleTimes)
+                .timeZone(timeZone)
+                .spawnWorldName(spawnWorldName)
+                .spawnX(spawnX).spawnY(spawnY).spawnZ(spawnZ)
+                .spawnYaw(spawnYaw).spawnPitch(spawnPitch)
+                .leashRadius(leashRadius)
+                .loadChunks(loadChunks)
+                .noPlayerDespawnSeconds(noPlayerDespawnSeconds)
+                .spawnSoundEnabled(spawnSoundEnabled)
+                .spawnSound(spawnSound)
+                .spawnSoundVolume(spawnSoundVolume)
+                .spawnSoundPitch(spawnSoundPitch)
+                .deathChat(deathChat)
+                .deathTitle(deathTitle)
+                .spawnWarningChat(spawnWarningChat)
+                .spawnWarningTitle(spawnWarningTitle)
+                .spawnWarningBossbar(spawnWarningBossbar)
+                .spawnWarningIntervals(spawnWarningIntervals)
+                .rewardsEnabled(rewardsEnabled)
+                .itemProtectionEnabled(itemProtectionEnabled)
+                .itemProtectionDuration(itemProtectionDuration)
+                .itemProtectionExpireAction(itemProtectionExpireAction)
+                .lastHitMultiplier(lastHitMultiplier)
+                .globalMultiplier(globalMultiplier)
+                .multiplyDropTables(multiplyDropTables)
+                .damageRewardsEnabled(damageRewardsEnabled)
+                .damageRewardTiers(damageRewardTiers)
+                .tankRewardsEnabled(tankRewardsEnabled)
+                .tankRewardTiers(tankRewardTiers)
+                .supportRewardsEnabled(supportRewardsEnabled)
+                .supportRewardTiers(supportRewardTiers)
+                .build();
     }
 
     /** Returns the first / default MythicMob ID. */
@@ -362,6 +410,7 @@ public class BossConfig {
 
     public static class Builder {
         private final String id;
+        private boolean enabled = true;
         private final String mythicMobId;
         private String displayName = null;
         private List<MobEntry> mythicMobEntries = List.of();
@@ -403,6 +452,11 @@ public class BossConfig {
         public Builder(String id, String mythicMobId) {
             this.id = id;
             this.mythicMobId = mythicMobId;
+        }
+
+        public Builder enabled(boolean v) {
+            this.enabled = v;
+            return this;
         }
 
         public Builder mythicMobEntries(List<MobEntry> v) {

@@ -54,3 +54,6 @@ run/
 build.bat
 plans/
 *.jar
+.gradle/
+build/
+.claude/

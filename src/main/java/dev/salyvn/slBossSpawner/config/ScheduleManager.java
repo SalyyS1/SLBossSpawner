@@ -17,17 +17,13 @@ import java.util.*;
 /**
  * Parses schedules.yml + reward.yml into {@link BossConfig} objects.
  *
- * H5 FIX: World is no longer resolved at parse time — only the world name
- * string
- * and raw coordinates are stored. {@link BossConfig#resolveLocation()} is
- * called
- * lazily at actual spawn time, avoiding the startup ordering issue.
- * M2 FIX: Uses {@link BossConfig.Builder} instead of the old 28-arg
- * constructor.
+ * World resolution is deferred until spawn time via {@link BossConfig#resolveLocation()}
+ * so startup ordering never drops bosses whose worlds load later.
  */
 public class ScheduleManager {
     private final SLBossSpawner plugin;
-    private final Map<String, BossConfig> bossConfigs = new HashMap<>();
+    private final Map<String, BossConfig> bossConfigs = new LinkedHashMap<>();
+    private final Object scheduleWriteLock = new Object();
 
     public ScheduleManager(SLBossSpawner plugin) {
         this.plugin = plugin;
@@ -53,11 +49,13 @@ public class ScheduleManager {
                 continue;
 
             // --- Schedule fields ---
+            boolean enabled = bossSection.getBoolean("enabled", true);
+
             // Parse mythicmob field: supports 3 formats
-            // Format 1 (string): "boss1, boss2, boss3"         → equal chance
-            // Format 2 (string): "boss1 10, boss2 40, boss3 50" → weighted by percentage
+            // Format 1 (string): "boss1, boss2, boss3"         -> equal chance
+            // Format 2 (string): "boss1 10, boss2 40, boss3 50" -> weighted by percentage
             // Format 3 (map):    mythicmob:
-            //                      boss1: 20   ← expire in minutes
+            //                      boss1: 20   (expire in minutes)
             //                      boss2: 30
             List<MobEntry> mobEntries;
             ConfigurationSection mythicMobSection = bossSection.getConfigurationSection("mythicmob");
@@ -94,7 +92,7 @@ public class ScheduleManager {
                 timeZone = ZoneId.of("Asia/Ho_Chi_Minh");
             }
 
-            // H5 FIX: store world name + coords only — no Bukkit.getWorld() here
+            // Store world name and coordinates only; resolve World at spawn time.
             String worldName = bossSection.getString("location.world", "world");
             double x = bossSection.getDouble("location.x");
             double y = bossSection.getDouble("location.y");
@@ -205,8 +203,8 @@ public class ScheduleManager {
                         + mobEntries.size() + " mobs");
             }
 
-            // M2 FIX: use Builder instead of 28-arg constructor
             BossConfig config = new BossConfig.Builder(bossId, mythicMobId)
+                    .enabled(enabled)
                     .mythicMobEntries(mobEntries)
                     .displayName(displayName)
                     .randomSpawn(randomSpawn)
@@ -254,8 +252,8 @@ public class ScheduleManager {
     /**
      * Parse a comma-separated mythicmob string into MobEntry list.
      * Supports optional weight after mob ID:
-     *   "boss1, boss2, boss3"         → equal chance (weight=0)
-     *   "boss1 10, boss2 40, boss3 50" → weighted by percentage
+     *   "boss1, boss2, boss3"         -> equal chance (weight=0)
+     *   "boss1 10, boss2 40, boss3 50" -> weighted by percentage
      */
     private List<MobEntry> parseMobEntries(String raw) {
         List<MobEntry> entries = new ArrayList<>();
@@ -267,7 +265,7 @@ public class ScheduleManager {
             if (trimmed.isEmpty()) continue;
 
             // Check if the LAST token is a number (weight)
-            // e.g. "ink[Main]Wu_summoner 10" → mobId="ink[Main]Wu_summoner", weight=10
+            // e.g. "ink[Main]Wu_summoner 10" -> mobId="ink[Main]Wu_summoner", weight=10
             int lastSpace = trimmed.lastIndexOf(' ');
             if (lastSpace > 0) {
                 String possibleWeight = trimmed.substring(lastSpace + 1);
@@ -277,7 +275,7 @@ public class ScheduleManager {
                     entries.add(new MobEntry(mobId, weight, 0));
                     continue;
                 } catch (NumberFormatException ignored) {
-                    // Not a number — entire string is the mob ID (may contain spaces)
+                    // Not a number; entire string is the mob ID (may contain spaces).
                 }
             }
 
@@ -291,7 +289,7 @@ public class ScheduleManager {
      * Parse a YAML map section into MobEntry list with per-mob expire times.
      * Format:
      *   mythicmob:
-     *     BossA: 20    ← expire in minutes (0 = use global)
+     *     BossA: 20    (expire in minutes, 0 = use global)
      *     BossB: 30
      * Automatically enables random spawn when multiple entries exist.
      */
@@ -404,11 +402,44 @@ public class ScheduleManager {
     }
 
     public Map<String, BossConfig> getAllBossConfigs() {
-        return new HashMap<>(bossConfigs);
+        return new LinkedHashMap<>(bossConfigs);
     }
 
     public BossConfig getBossConfig(String bossId) {
         return bossConfigs.get(bossId);
+    }
+
+    /**
+     * Toggle a boss schedule's enabled flag in memory and persist asynchronously to schedules.yml.
+     */
+    public boolean setBossEnabled(String bossId, boolean enabled) {
+        BossConfig existing = bossConfigs.get(bossId);
+        if (existing == null) {
+            return false;
+        }
+        bossConfigs.put(bossId, existing.withEnabled(enabled));
+
+        File scheduleFile = new File(plugin.getDataFolder(), "schedules.yml");
+        org.bukkit.Bukkit.getAsyncScheduler().runNow(plugin, task -> {
+            synchronized (scheduleWriteLock) {
+                try {
+                    if (!scheduleFile.exists()) {
+                        return;
+                    }
+                    YamlConfiguration yaml = YamlConfiguration.loadConfiguration(scheduleFile);
+                    ConfigurationSection section = yaml.getConfigurationSection(bossId);
+                    if (section == null) {
+                        return;
+                    }
+                    section.set("enabled", enabled);
+                    yaml.save(scheduleFile);
+                } catch (Exception e) {
+                    plugin.getLogger().warning("Could not persist enabled state for boss '"
+                            + bossId + "' in schedules.yml: " + e.getMessage());
+                }
+            }
+        });
+        return true;
     }
 
     public void reload() {

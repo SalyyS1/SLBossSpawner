@@ -15,7 +15,7 @@ import java.util.UUID;
 /**
  * Listens for MythicMobDeathEvent, builds fight results, and distributes rewards.
  *
- * H3 FIX: Returns immediately if plugin.isReloading() — prevents spurious reward
+ * Returns immediately if plugin.isReloading() to prevent spurious reward
  * distribution for bosses despawned by the reload sequence.
  */
 public class BossDeathListener implements Listener {

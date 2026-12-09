@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Handles /slboss stats [player] — shows a player's ALL_TIME/__global__ statistics.
+ * Handles /slboss stats [player] - shows a player's ALL_TIME/__global__ statistics.
  */
 public class StatsCommandHandler {
     private final SLBossSpawner plugin;
@@ -31,38 +31,39 @@ public class StatsCommandHandler {
             return;
         }
 
-        // Resolve target player
-        UUID targetUuid;
-        String targetName;
-
+        // Resolve target player without blocking the main thread on offline lookups.
         if (args.length >= 2) {
-            // Explicit player name provided
-            @SuppressWarnings("deprecation")
-            OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
-            if (!target.hasPlayedBefore() && !target.isOnline()) {
-                sender.sendMessage(messageManager.getMessage("stats-player-not-found",
-                        Map.of("player_name", args[1])));
+            String requestedName = args[1];
+            Player online = Bukkit.getPlayerExact(requestedName);
+            if (online != null) {
+                fetchAndDisplay(sender, store, online.getUniqueId(), online.getName());
                 return;
             }
-            targetUuid = target.getUniqueId();
-            targetName = target.getName() != null ? target.getName() : args[1];
-        } else if (sender instanceof Player player) {
-            targetUuid = player.getUniqueId();
-            targetName = player.getName();
-        } else {
-            sender.sendMessage(messageManager.getMessage("stats-console-requires-player"));
+            OfflinePlayer cached = Bukkit.getOfflinePlayerIfCached(requestedName);
+            if (cached == null || (!cached.hasPlayedBefore() && !cached.isOnline())) {
+                sender.sendMessage(messageManager.getMessage("stats-player-not-found",
+                        Map.of("player_name", requestedName)));
+                return;
+            }
+            String resolvedName = cached.getName() != null ? cached.getName() : requestedName;
+            fetchAndDisplay(sender, store, cached.getUniqueId(), resolvedName);
             return;
         }
 
-        // The store is in-memory; keep the read off the command thread so a
-        // large YAML snapshot can never delay a chat response.
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        if (sender instanceof Player player) {
+            fetchAndDisplay(sender, store, player.getUniqueId(), player.getName());
+        } else {
+            sender.sendMessage(messageManager.getMessage("stats-console-requires-player"));
+        }
+    }
+
+    private void fetchAndDisplay(CommandSender sender, StatisticsStore store, UUID targetUuid, String targetName) {
+        Bukkit.getAsyncScheduler().runNow(plugin, task -> {
             try {
                 PlayerStatsRow row = store.getPlayerStats(
                         targetUuid.toString(), "ALL_TIME", "all", "__global__");
 
-                // Send result on main thread
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                Bukkit.getGlobalRegionScheduler().run(plugin, mainTask -> {
                     if (row == null) {
                         sender.sendMessage(messageManager.getMessage("stats-no-data"));
                         return;
@@ -71,7 +72,7 @@ public class StatsCommandHandler {
                 });
             } catch (RuntimeException e) {
                 plugin.getLogger().warning("Failed to read player stats: " + e.getMessage());
-                Bukkit.getScheduler().runTask(plugin, () ->
+                Bukkit.getGlobalRegionScheduler().run(plugin, mainTask ->
                         sender.sendMessage(messageManager.getMessage("stats-no-data")));
             }
         });

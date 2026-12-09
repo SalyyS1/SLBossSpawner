@@ -8,22 +8,21 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * Manages all boss instances and their spawn scheduling.
- *
- * H10 FIX: Maintains an entityIndex (entityUUID -> BossInstance) so
- * findByEntityUuid() is O(1) instead of O(n) linear scan.
+ * Maintains an entityIndex (entityUUID -> BossInstance) for O(1) lookup.
  */
 public class BossScheduler {
     private final SLBossSpawner plugin;
     private final ScheduleManager scheduleManager;
     private BukkitTask checkTask;
     private boolean running;
-    private final Map<String, BossInstance> bossInstances = new HashMap<>();
+    private final Map<String, BossInstance> bossInstances = new LinkedHashMap<>();
     private final Map<String, SpawnWarningTask> warningTasks = new HashMap<>();
     private final Map<String, BukkitTask> pendingSpawnTasks = new HashMap<>();
     private final Set<String> restoreReservations = new HashSet<>();
@@ -77,6 +76,11 @@ public class BossScheduler {
             String bossId = entry.getKey();
             BossInstance instance = entry.getValue();
             BossConfig config = instance.getConfig();
+            if (!instance.isScheduleEnabled()) {
+                SpawnWarningTask existingWarning = warningTasks.remove(bossId);
+                if (existingWarning != null) existingWarning.stop();
+                continue;
+            }
             if (restoreReservations.contains(bossId) || pendingSpawnTasks.containsKey(bossId)) continue;
 
             // Start warning task if within max warning interval
@@ -187,9 +191,30 @@ public class BossScheduler {
         entityIndex.remove(entityUuid);
     }
 
-    /** O(1) lookup — replaces former O(n) linear scan. */
+    /** O(1) lookup by active entity UUID. */
     public BossInstance findByEntityUuid(UUID uuid) {
         return entityIndex.get(uuid);
+    }
+
+    /** Toggle a boss schedule's enabled flag in memory and persist to schedules.yml. */
+    public Boolean toggleScheduleEnabled(String bossId) {
+        BossInstance instance = bossInstances.get(bossId);
+        if (instance == null) {
+            return null;
+        }
+        boolean nextState = !instance.isScheduleEnabled();
+        if (!scheduleManager.setBossEnabled(bossId, nextState)) {
+            return null;
+        }
+        instance.setScheduleEnabled(nextState);
+        if (!nextState) {
+            cancelPendingSpawn(bossId);
+            SpawnWarningTask warning = warningTasks.remove(bossId);
+            if (warning != null) warning.stop();
+        } else {
+            instance.calculateNextSpawn();
+        }
+        return nextState;
     }
 
     // --- Public API ---
@@ -224,8 +249,8 @@ public class BossScheduler {
             if (warningTask != null) warningTask.stop();
 
             // Stagger spawns by 4 ticks (200ms) each to give MythicMobs time
-            // to fully initialize each entity — prevents race condition where
-            // getBukkitEntity() returns null for the 4th+ boss
+            // to fully initialize each entity and prevent race conditions where
+            // getBukkitEntity() returns null for the 4th+ boss.
             if (scheduleSpawn(bossId, instance, delay)) accepted++;
             delay += 4;
         }
@@ -254,7 +279,7 @@ public class BossScheduler {
     }
 
     public Map<String, BossInstance> getAllBossInstances() {
-        return new HashMap<>(bossInstances);
+        return new LinkedHashMap<>(bossInstances);
     }
 
     public BossInstance getBossInstance(String bossId) {

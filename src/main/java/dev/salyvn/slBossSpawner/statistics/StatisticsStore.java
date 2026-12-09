@@ -18,4 +18,6 @@ public interface StatisticsStore {
                                        String bossId, String metric, int limit);
 
     void shutdown();
+
+    void shutdownAsync();
 }

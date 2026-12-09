@@ -1,7 +1,7 @@
 name: SLBossSpawner
 version: '${project.version}'
 main: dev.salyvn.slBossSpawner.SLBossSpawner
-api-version: '1.21.11'
+api-version: '1.21'
 author: SalyVn
 description: Boss spawner plugin with MythicMobs integration
 softdepend: [PlaceholderAPI, MMOItems]
@@ -10,12 +10,21 @@ depend: [MythicMobs]
 commands:
   slboss:
     description: Main boss spawner command
-    usage: /<command> [help|reload|state|spawn|despawn|info|list|validate|stats|top]
+    usage: /<command> [gui|menu|admin|version|help|reload|state|spawn|despawn|info|list|validate|stats|top]
     aliases: [slbs]
 
 permissions:
   slboss.use:
     description: Basic command access
+    default: true
+  slboss.gui:
+    description: Open boss schedule and leaderboard GUI
+    default: true
+  slboss.admin:
+    description: Open admin boss control panel GUI
+    default: op
+  slboss.version:
+    description: Check plugin version and update status
     default: true
   slboss.reload:
     description: Reload plugin configuration
@@ -49,6 +58,9 @@ permissions:
     default: op
     children:
       slboss.use: true
+      slboss.gui: true
+      slboss.admin: true
+      slboss.version: true
       slboss.reload: true
       slboss.state: true
       slboss.spawn: true

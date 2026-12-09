@@ -33,6 +33,7 @@ public class BossInstance {
     private BukkitTask spawnVerifyTask;
     private BukkitTask stateLocationSaveTask;
     private boolean stopped;
+    private volatile boolean scheduleEnabled;
     private int emptySeconds = 0;
     private World ticketWorld;
     private int ticketChunkX;
@@ -56,6 +57,15 @@ public class BossInstance {
     public BossInstance(SLBossSpawner plugin, BossConfig config) {
         this.plugin = plugin;
         this.config = config;
+        this.scheduleEnabled = config.isEnabled();
+    }
+
+    public boolean isScheduleEnabled() {
+        return scheduleEnabled;
+    }
+
+    public void setScheduleEnabled(boolean scheduleEnabled) {
+        this.scheduleEnabled = scheduleEnabled;
     }
 
     public void calculateNextSpawn() {
@@ -76,7 +86,7 @@ public class BossInstance {
     }
 
     public boolean shouldSpawn() {
-        if (nextSpawnTime == null || isAlive())
+        if (!scheduleEnabled || nextSpawnTime == null || isAlive())
             return false;
         ZonedDateTime now = ZonedDateTime.now(config.getTimeZone());
         return !now.isBefore(nextSpawnTime);
@@ -90,11 +100,10 @@ public class BossInstance {
         }
         stopped = false;
 
-        // H5 FIX: resolve location lazily at spawn time
         Location loc = config.resolveLocation();
         if (loc == null || loc.getWorld() == null) {
             plugin.getLogger().warning("[SPAWN] FAIL: Invalid location for boss '" + config.getId()
-                    + "' — world '" + config.getSpawnWorldName() + "' not loaded");
+                    + "' - world '" + config.getSpawnWorldName() + "' not loaded");
             return;
         }
 
@@ -102,7 +111,7 @@ public class BossInstance {
         BossConfig.MobEntry pickedMob = config.pickMob();
         String mobToSpawn = pickedMob.mobId();
 
-        plugin.getLogger().info("[SPAWN] " + config.getId() + " → world="
+        plugin.getLogger().info("[SPAWN] " + config.getId() + " -> world="
                 + loc.getWorld().getName() + " x=" + loc.getBlockX()
                 + " y=" + loc.getBlockY() + " z=" + loc.getBlockZ()
                 + (config.isRandomSpawn() ? " (random: " + mobToSpawn + ")" : "")
@@ -559,6 +568,33 @@ public class BossInstance {
         return lastKnownEntityLocation == null ? null : lastKnownEntityLocation.clone();
     }
 
+    /** Resolve the live Bukkit entity if loaded, or null otherwise. */
+    public Entity getActiveEntity() {
+        return getTrackedEntity();
+    }
+
+    /** Current HP if the boss entity is loaded and living, otherwise 0. */
+    public double getCurrentHealth() {
+        return BossEntityHelper.getHealth(getTrackedEntity());
+    }
+
+    /** Max HP if the boss entity is loaded and living, otherwise 0. */
+    public double getMaxHealth() {
+        return BossEntityHelper.getMaxHealth(getTrackedEntity());
+    }
+
+    /** Best available location for teleporting or displaying coordinates. */
+    public Location getEffectiveLocation() {
+        Entity entity = getTrackedEntity();
+        if (entity != null) {
+            return entity.getLocation().clone();
+        }
+        if (lastKnownEntityLocation != null && lastKnownEntityLocation.getWorld() != null) {
+            return lastKnownEntityLocation.clone();
+        }
+        return config.resolveLocation();
+    }
+
     /**
      * Returns the MythicMob ID that was actually spawned (may differ from config
      * default when random pool is used). Returns null if no boss is alive.
@@ -641,7 +677,7 @@ public class BossInstance {
                 if (emptySeconds >= threshold) {
                     if (despawn()) {
                         plugin.getLogger().info("Boss " + config.getId()
-                                + " despawned — no players nearby for " + threshold + "s");
+                                + " despawned - no players nearby for " + threshold + "s");
                     }
                 }
             }

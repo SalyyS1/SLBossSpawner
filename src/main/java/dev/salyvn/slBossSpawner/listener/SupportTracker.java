@@ -29,7 +29,7 @@ public class SupportTracker extends AbstractBossTracker<SupportResult.PlayerSupp
     // H2 FIX: raised from 5 to 40 ticks (~2 seconds)
     private static final long ATTRIBUTION_EXPIRY_TICKS = 40;
 
-    // M1 FIX: version-safe set — 1.21+ fields wrapped in try-catch
+    // Version-safe set: 1.21+ fields wrapped in try-catch.
     private static final Set<PotionEffectType> HARMFUL_EFFECTS;
     static {
         Set<PotionEffectType> effects = new HashSet<>();
@@ -45,7 +45,7 @@ public class SupportTracker extends AbstractBossTracker<SupportResult.PlayerSupp
         effects.add(PotionEffectType.LEVITATION);
         effects.add(PotionEffectType.UNLUCK);
         effects.add(PotionEffectType.DARKNESS);
-        // 1.21+ constants — silently ignored on older server versions
+        // 1.21+ constants: silently ignored on older server versions.
         for (String name : List.of("INFESTED", "OOZING", "WEAVING", "WIND_CHARGED")) {
             try {
                 effects.add((PotionEffectType) PotionEffectType.class.getField(name).get(null));

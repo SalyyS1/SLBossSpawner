@@ -4,8 +4,12 @@ import dev.salyvn.slBossSpawner.boss.BossScheduler;
 import dev.salyvn.slBossSpawner.broadcast.BroadcastManager;
 import dev.salyvn.slBossSpawner.commands.BossCommand;
 import dev.salyvn.slBossSpawner.config.ConfigManager;
+import dev.salyvn.slBossSpawner.config.MenuConfigManager;
 import dev.salyvn.slBossSpawner.config.MessageManager;
 import dev.salyvn.slBossSpawner.config.ScheduleManager;
+import dev.salyvn.slBossSpawner.gui.GuiListener;
+import dev.salyvn.slBossSpawner.gui.GuiManager;
+import dev.salyvn.slBossSpawner.hud.CombatHudManager;
 import dev.salyvn.slBossSpawner.listener.BossDeathListener;
 import dev.salyvn.slBossSpawner.statistics.CalendarQuarterSeasonResolver;
 import dev.salyvn.slBossSpawner.statistics.FileStatisticsStore;
@@ -21,6 +25,7 @@ import dev.salyvn.slBossSpawner.placeholder.BossPlaceholder;
 import dev.salyvn.slBossSpawner.reward.ItemProtectionListener;
 import dev.salyvn.slBossSpawner.reward.PendingRewardListener;
 import dev.salyvn.slBossSpawner.reward.RewardManager;
+import dev.salyvn.slBossSpawner.utils.UpdateChecker;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -29,9 +34,13 @@ public final class SLBossSpawner extends JavaPlugin {
 
     private ConfigManager configManager;
     private MessageManager messageManager;
+    private MenuConfigManager menuConfigManager;
     private ScheduleManager scheduleManager;
     private volatile BossScheduler bossScheduler;
     private BroadcastManager broadcastManager;
+    private GuiManager guiManager;
+    private CombatHudManager combatHudManager;
+    private UpdateChecker updateChecker;
     private DamageTracker damageTracker;
     private TankTracker tankTracker;
     private SupportTracker supportTracker;
@@ -57,10 +66,19 @@ public final class SLBossSpawner extends JavaPlugin {
 
         configManager = new ConfigManager(this);
         messageManager = new MessageManager(this);
+        menuConfigManager = new MenuConfigManager(this);
         scheduleManager = new ScheduleManager(this);
         initializeStatistics();
 
         broadcastManager = new BroadcastManager(this);
+        guiManager = new GuiManager(this);
+        Bukkit.getPluginManager().registerEvents(new GuiListener(this), this);
+
+        combatHudManager = new CombatHudManager(this);
+        combatHudManager.start();
+
+        updateChecker = new UpdateChecker(this);
+        Bukkit.getPluginManager().registerEvents(updateChecker, this);
 
         damageTracker = new DamageTracker(this);
         Bukkit.getPluginManager().registerEvents(damageTracker, this);
@@ -100,20 +118,26 @@ public final class SLBossSpawner extends JavaPlugin {
 
         bossScheduler.start();
 
-        // H4 FIX: delay state restore by 2 ticks to ensure worlds are fully loaded
+        // Delay state restore by 2 ticks to ensure worlds are fully loaded.
         Bukkit.getScheduler().runTaskLater(this,
                 () -> bossStateManager.restoreFromState(bossScheduler), 2L);
+
+        updateChecker.checkAsync();
 
         getLogger().info("SLBossSpawner enabled successfully!");
     }
 
     @Override
     public void onDisable() {
-        shutdownStatistics();
+        shutdownStatisticsBlocking();
 
         if (bossStateManager != null && bossScheduler != null) {
             bossStateManager.saveAll();
             bossStateManager.setDisabled(true); // Keep the shutdown snapshot intact
+        }
+
+        if (combatHudManager != null) {
+            combatHudManager.stop();
         }
 
         if (bossScheduler != null) {
@@ -163,6 +187,7 @@ public final class SLBossSpawner extends JavaPlugin {
 
         configManager.reload();
         messageManager.reload();
+        menuConfigManager.reload();
         scheduleManager.reload();
         // Parse every replacement schedule before touching the live scheduler.
         // A malformed time must leave the existing spawn loop running.
@@ -182,7 +207,7 @@ public final class SLBossSpawner extends JavaPlugin {
         }
 
         // Recreate the lightweight YAML store with potentially updated config.
-        shutdownStatistics();
+        shutdownStatisticsAsync();
         initializeStatistics();
 
         // Remove bosses whose schedule was deleted; retain the others so reload
@@ -207,6 +232,13 @@ public final class SLBossSpawner extends JavaPlugin {
         bossScheduler = replacementScheduler;
         bossScheduler.start();
         bossStateManager.restoreFromState(bossScheduler);
+
+        if (combatHudManager != null) {
+            combatHudManager.reload();
+        }
+        if (updateChecker != null) {
+            updateChecker.checkAsync();
+        }
 
         return true;
         } catch (Exception e) {
@@ -233,6 +265,22 @@ public final class SLBossSpawner extends JavaPlugin {
 
     public MessageManager getMessageManager() {
         return messageManager;
+    }
+
+    public MenuConfigManager getMenuConfigManager() {
+        return menuConfigManager;
+    }
+
+    public GuiManager getGuiManager() {
+        return guiManager;
+    }
+
+    public CombatHudManager getCombatHudManager() {
+        return combatHudManager;
+    }
+
+    public UpdateChecker getUpdateChecker() {
+        return updateChecker;
     }
 
     public ScheduleManager getScheduleManager() {
@@ -297,7 +345,23 @@ public final class SLBossSpawner extends JavaPlugin {
         getLogger().info("Statistics system enabled (async YAML store: statistics.yml)");
     }
 
-    private void shutdownStatistics() {
+    private void shutdownStatisticsBlocking() {
+        detachStatisticsManagers();
+        if (statisticsStore != null) {
+            statisticsStore.shutdown();
+            statisticsStore = null;
+        }
+    }
+
+    private void shutdownStatisticsAsync() {
+        detachStatisticsManagers();
+        if (statisticsStore != null) {
+            statisticsStore.shutdownAsync();
+            statisticsStore = null;
+        }
+    }
+
+    private void detachStatisticsManagers() {
         if (leaderboardCache != null) {
             leaderboardCache.stop();
             leaderboardCache = null;
@@ -305,10 +369,6 @@ public final class SLBossSpawner extends JavaPlugin {
         if (statisticsManager != null) {
             statisticsManager.shutdown();
             statisticsManager = null;
-        }
-        if (statisticsStore != null) {
-            statisticsStore.shutdown();
-            statisticsStore = null;
         }
     }
 }

@@ -3,9 +3,32 @@
 prefix: "&#FF6B6B[&#FFD93DSLBossSpawner&#FF6B6B] "
 debug: false
 
-# Language: "en" (English) or "vi" (Vietnamese)
-# Uses message.yml for "en", message-vi.yml for "vi"
+# Language: "en" (English)
+# Uses message.yml for English localization
 language: en
+
+# GUI Settings (layouts, icons, and lore are configured in menus.yml)
+gui:
+  # When true, running /slboss with no arguments opens the Boss Schedule GUI for players.
+  # Console senders always see the help menu.
+  open-on-base-command: true
+
+# Live Boss Fight Contribution ActionBar HUD
+combat-hud:
+  enabled: true
+  # Refresh interval in server ticks (20 ticks = 1 second).
+  interval-ticks: 20
+  # Seconds after a player's last hit on a boss before the HUD stops refreshing.
+  active-window-seconds: 15
+  # Available placeholders: {boss_name}, {boss_id}, {hp}, {max_hp}, {damage}, {percent}, {rank}
+  format: "&#FF6B6B{boss_name} &#8B8B8B| &#FFFFFFHP: &#6BCB77{hp}/{max_hp} &#8B8B8B| &#FFD93DDmg: &#FFFFFF{damage} &#8B8B8B({percent}%) &#8B8B8B| &#4D96FFRank #{rank}"
+
+# Asynchronous Update Checker (Modrinth & optional SpigotMC)
+update-checker:
+  enabled: true
+  modrinth-project-id: "yl6DRGd1"
+  spigot-resource-id: 0
+  notify-admins-on-join: true
 
 # Statistics & Leaderboard System
 statistics:
