@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="64" fill="#2B1418"/>
+  <rect x="0" y="0" width="36" height="512" fill="#F87171"/>
+  <rect x="196" y="376" width="120" height="8" rx="4" fill="#F87171"/>
+  <text x="256" y="284" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-size="196" font-weight="700" fill="#FFF1F2">SB</text>
+  <text x="256" y="426" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-size="40" font-weight="700" letter-spacing="4" fill="#F87171">SLBOSS</text>
+</svg>
